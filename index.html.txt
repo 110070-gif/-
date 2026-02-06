@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>機場模擬器（單一機場）</title>
+<style>
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont;
+  background: #f2f4f7;
+}
+#topbar {
+  background: #1f2937;
+  color: white;
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+}
+#container {
+  display: flex;
+  height: calc(100vh - 50px);
+}
+#map {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(30, 20px);
+  grid-template-rows: repeat(30, 20px);
+  background: #cbd5e1;
+}
+.cell {
+  border: 1px solid #94a3b8;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.terminal { background: #fde68a; }
+.gate { background: #93c5fd; }
+.helipad { background: #fca5a5; }
+.staff { background: #86efac; }
+
+#panel {
+  width: 320px;
+  background: #ffffff;
+  border-left: 1px solid #cbd5e1;
+  padding: 10px;
+  overflow-y: auto;
+}
+h3 {
+  margin-top: 10px;
+  margin-bottom: 5px;
+}
+button {
+  width: 100%;
+  margin-top: 5px;
+}
+.small {
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="topbar">
+  <div>📅 第 <span id="day">1</span> 天</div>
+  <div>💰 金錢：$<span id="money">100000</span></div>
+  <div>⭐ 評分：<span id="rating">100</span></div>
+</div>
+
+<div id="container">
+  <div id="map"></div>
+
+  <div id="panel">
+    <h3>✈️ 航班</h3>
+    <div id="flights" class="small"></div>
+    <button onclick="nextDay()">模擬一天</button>
+
+    <h3>🧑‍✈️ 地勤</h3>
+    <div class="small">地勤會在航站樓與停機坪之間移動</div>
+
+    <h3>📦 機場功能</h3>
+    <ul class="small">
+      <li>值機</li>
+      <li>行李托運</li>
+      <li>安檢</li>
+      <li>候機室</li>
+      <li>貴賓室（未來）</li>
+      <li>住宿（未來）</li>
+    </ul>
+
+    <h3>📝 電子意見箱</h3>
+    <textarea id="feedback" rows="3" style="width:100%;"></textarea>
+    <button onclick="submitFeedback()">送出意見</button>
+    <div id="feedbackLog" class="small"></div>
+  </div>
+</div>
+
+<script>
+const map = document.getElementById("map");
+const flightsDiv = document.getElementById("flights");
+
+let day = 1;
+let money = 100000;
+let rating = 100;
+
+let flights = [];
+let staff = { x: 15, y: 15 };
+
+function createMap() {
+  map.innerHTML = "";
+  for (let y = 0; y < 30; y++) {
+    for (let x = 0; x < 30; x++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+
+      // 航站樓 7x7
+      if (x >= 11 && x <= 17 && y >= 11 && y <= 17) {
+        cell.classList.add("terminal");
+        cell.textContent = "T";
+      }
+
+      // 三個停機坪
+      if ((x === 5 && y === 5) || (x === 7 && y === 5) || (x === 9 && y === 5)) {
+        cell.classList.add("gate");
+        cell.textContent = "G";
+      }
+
+      // 直升機停機坪
+      if (x === 25 && y === 25) {
+        cell.classList.add("helipad");
+        cell.textContent = "H";
+      }
+
+      // 地勤
+      if (x === staff.x && y === staff.y) {
+        cell.classList.add("staff");
+        cell.textContent = "👷";
+      }
+
+      map.appendChild(cell);
+    }
+  }
+}
+
+function generateFlights() {
+  const types = ["A 級小飛機", "B 級中飛機", "本地型"];
+  for (let i = 0; i < 5; i++) {
+    flights.push({
+      type: types[Math.floor(Math.random() * types.length)],
+      delay: Math.floor(Math.random() * 60)
+    });
+  }
+}
+
+function renderFlights() {
+  flightsDiv.innerHTML = "";
+  flights.forEach((f, i) => {
+    const d = document.createElement("div");
+    d.textContent = `航班 ${i + 1}｜${f.type}｜延誤 ${f.delay} 分`;
+    flightsDiv.appendChild(d);
+    if (f.delay > 30) rating -= 1;
+  });
+}
+
+function moveStaff() {
+  staff.x += Math.random() > 0.5 ? 1 : -1;
+  staff.y += Math.random() > 0.5 ? 1 : -1;
+  staff.x = Math.max(0, Math.min(29, staff.x));
+  staff.y = Math.max(0, Math.min(29, staff.y));
+}
+
+function nextDay() {
+  day++;
+  money += flights.length * 500;
+  flights = [];
+  generateFlights();
+  renderFlights();
+  moveStaff();
+  updateUI();
+  createMap();
+}
+
+function submitFeedback() {
+  const text = document.getElementById("feedback").value;
+  if (!text) return;
+  const log = document.getElementById("feedbackLog");
+  log.innerHTML += `📨 ${text}<br>`;
+  document.getElementById("feedback").value = "";
+}
+
+function updateUI() {
+  document.getElementById("day").textContent = day;
+  document.getElementById("money").textContent = money;
+  document.getElementById("rating").textContent = rating;
+}
+
+generateFlights();
+renderFlights();
+createMap();
+</script>
+
+</body>
+</html>
